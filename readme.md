@@ -1,24 +1,109 @@
+# Transformer Inference Engine
 
+A from-scratch C++/CUDA inference engine for Llama-style decoder transformers, plus a PyTorch
+training/fine-tuning pipeline that exports weights the engine runs end to end.
 
+- **C++ engine (CPU)**: strided `Tensor`, safetensors loader, RMSNorm, RoPE, causal multi-head
+  attention, SwiGLU MLP, **KV cache**, and **autoregressive decoding** with greedy / temperature /
+  top-k / top-p sampling. Multi-threaded with OpenMP.
+- **CUDA kernels**: tiled **FlashAttention-style** attention (online softmax, O(N) memory; also used
+  for KV-cache decode), RMSNorm (warp-shuffle reduction), RoPE, SwiGLU, KV-cache append.
+  Exposed to PyTorch via a JIT extension for testing and benchmarking.
+- **Training**: byte-level Llama-style model (0.92M params), pretrained on Tiny Shakespeare and
+  fine-tuned on *Alice in Wonderland*, exported to safetensors and generated with the C++ engine.
 
+```
+include/         tensor.hpp, safetensors.hpp, ops.hpp, model.hpp, generate.hpp
+src/             CPU implementation + run_model CLI
+kernels/         ops.cu (CUDA kernels), torch_bindings.cpp, build_ext.py
+tools/           model.py (PyTorch reference), train.py, export_model.py, prepare_data.py
+tests/           test_engine.cpp (C++ unit), test_parity.py (C++ vs PyTorch), test_cuda_ops.py (GPU)
+bench/           bench_attention.py (CUDA vs PyTorch), bench_decode.py (KV cache on/off)
+scripts/         run_pipeline.sh (data -> pretrain -> fine-tune -> export -> build -> generate)
+```
 
+## Quick start (Linux / WSL)
 
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install numpy safetensors pytest cmake
 
+./build.sh                      # configure, build, run C++ unit tests
+pytest tests/                   # parity tests (CUDA tests auto-skip without a GPU)
+scripts/run_pipeline.sh         # download data, train, fine-tune, export, generate
+./build/run_model checkpoints/model.safetensors --prompt "Alice was" --steps 300 --temp 0.8
+```
 
+`run_model` options: `--temp`, `--top-k`, `--top-p`, `--seed`, `--steps`, `--no-kv-cache`
+(recompute baseline), `--print-ids`, and `--tokens/--logits-out/--incremental` for testing.
 
+## CUDA kernels on a GPU (e.g. Google Colab, free T4)
 
-**Project Layout:**
+```bash
+git clone <this repo> && cd Transformer-Inference-Engine
+pip install ninja safetensors pytest
+pytest tests/test_cuda_ops.py -v           # kernel correctness vs PyTorch
+python bench/bench_attention.py            # seq lengths 512 / 1024 / 2048
+./build.sh                                 # also builds engine_cuda when nvcc is present
+```
 
-tensor_engine/
-├── CMakeLists.txt
-├── include/
-│   ├── tensor.hpp
-│   └── safetensors_loader.hpp
-├── src/
-│   ├── main.cpp
-│   ├── tensor.cpp
-│   └── forward.cpp
-├── kernels/
-│   └── ops.cu
-└── tools/
-    └── export_model.py
+The benchmark compares the kernel with eager PyTorch attention (`softmax(QK^T)V`, which
+materializes the N x N matrix) and `F.scaled_dot_product_attention`, reporting median latency
+(CUDA events), peak extra GPU memory, tokens/s, and TFLOP/s. Results are saved to
+`bench/results/attention_<gpu>.json`. Expect the kernel to use far less memory than eager
+attention; PyTorch's SDPA (tensor-core, hand-tuned) will usually still be faster.
+
+## Results (CPU: WSL2, 8 threads)
+
+**Training** (dim 128, 4 layers, 4 heads, 0.92M params, byte-level vocab 256):
+
+| Stage | Data | Steps | Val loss |
+|---|---|---|---|
+| Pretrain | Tiny Shakespeare (1.0 MB) | 2000 @ 128 ctx | 5.54 → 1.52 |
+| Fine-tune | Alice in Wonderland (145 KB) | 350 of 400 @ 256 ctx (best checkpoint) | 3.33 → 1.31 |
+
+Sample from the C++ engine (`--prompt "Alice was" --temp 0.8 --top-k 40 --seed 1`):
+
+```
+Alice was going out of the court.
+
+"Ah, there—" Begun, to the Mock Turtle."
+
+"You can't attended it," said the Gryphon like to see in
+```
+
+**KV cache vs. full recompute** (`bench/bench_decode.py`, greedy decode, best of 3):
+
+| New tokens | No cache (tok/s) | KV cache (tok/s) | Speedup |
+|---|---|---|---|
+| 64 | 277 | 2,419 | 8.7x |
+| 128 | 101 | 3,705 | 36.6x |
+| 240 | 64 | 3,826 | 59.8x |
+
+Without the cache each step re-runs the whole sequence (O(n²) total work); with it each step is a
+single-token forward pass, so throughput stays flat as the sequence grows.
+
+**CUDA attention vs. PyTorch**: run `bench/bench_attention.py` on a GPU (see above).
+
+## How correctness is tested
+
+| Test | What it checks |
+|---|---|
+| `tests/test_engine.cpp` | Tensor strides/views/copy semantics, safetensors round-trip and corrupt-file rejection, every op against naive references, RoPE relative-position property, causal masking, **KV-cache incremental/chunked decode == full forward**, sampler distributions, generation with vs. without cache |
+| `tests/test_parity.py` | C++ logits == PyTorch logits (atol 2e-4) for prefill and token-by-token KV-cache decode; greedy generation token-for-token identical; trained checkpoint parity |
+| `tests/test_cuda_ops.py` | Flash attention vs. float64 reference and SDPA (head dims 32/64/128, odd lengths, causal/non-causal, cross-attention), KV-cache prefill + decode, RMSNorm, RoPE, SwiGLU, input validation |
+
+## Design notes
+
+- **Layout** matches PyTorch `nn.Linear` (`[out, in]`), so exported weights load with no transposes.
+  Parameter names mirror `tools/model.py`; the config travels in the safetensors `__metadata__`.
+- **KV cache**: K/V projections are written directly into a preallocated `[layers, max_seq, dim]`
+  cache. A forward call processes any chunk `[start_pos, start_pos+T)`, so prefill, chunked
+  prefill, and single-token decode share one code path.
+- **Flash attention kernel**: one thread per query row (64 per block), K/V tiles of 32 rows staged
+  in shared memory, running max/denominator rescaling so the score matrix is never stored. Causal
+  blocks skip tiles entirely past their last query. Queries align to the end of the keys, so
+  the same kernel serves prefill and cached decode (`kv_stride` lets K/V be a padded cache).
+- **Limitations**: fp32 only; at head_dim 128 the kernel spills registers (head_dim 32/64 do not);
+  no tensor cores; the end-to-end engine runs on CPU (the CUDA kernels are standalone ops).
