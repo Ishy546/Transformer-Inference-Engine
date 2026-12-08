@@ -1,0 +1,22 @@
+[PASS] tensor_strides_and_indexing
+[PASS] tensor_bounds_and_rank_checks
+[PASS] tensor_view_shares_memory
+[PASS] tensor_copy_is_deep_and_move_keeps_data
+[PASS] safetensors_roundtrip
+[PASS] safetensors_rejects_corrupt_files
+[PASS] linear_matches_naive
+[PASS] rmsnorm_matches_reference
+[PASS] softmax_is_normalized_and_stable
+[PASS] rope_identity_at_zero_and_norm_preserving
+[PASS] rope_scores_depend_only_on_relative_position
+[PASS] attention_matches_naive_reference
+[PASS] attention_is_causal
+[PASS] model_rejects_bad_weights_and_inputs
+[PASS] kv_cache_incremental_matches_full_forward
+[PASS] model_loads_from_disk
+[PASS] sampler_greedy_and_topk
+[PASS] sampler_is_reproducible_and_matches_distribution
+[PASS] generation_with_and_without_kv_cache_is_identical
+[PASS] generation_stops_at_context_limit
+[PASS] byte_tokenizer_roundtrip
+21/21 tests passed

@@ -1,0 +1,7 @@
+-- CUDA not found: building CPU engine only
+-- Configuring done (0.1s)
+-- Generating done (1.3s)
+-- Build files have been written to: /mnt/c/Users/ismae/Downloads/Transformer-Inference-Engine/build
+[ 55%] Built target engine_core
+[ 77%] Built target run_model
+[100%] Built target test_engine

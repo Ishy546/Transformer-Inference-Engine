@@ -1,0 +1,8 @@
+date:        2026-12-08 01:22:58 UTC
+git commit:  134c7eb53d6986383300e1c56146e6f0b78aae37 (uncommitted changes)
+os:          Linux 5.15.167.4-microsoft-standard-WSL2 x86_64
+cpu:         11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz (8 threads)
+compiler:    c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+python:      Python 3.12.3
+torch:       2.15.0+cpu cuda None
+gpu:         none (CUDA tests and attention benchmark skipped)

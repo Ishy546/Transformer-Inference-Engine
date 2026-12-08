@@ -31,8 +31,12 @@ def get_batch(data: np.ndarray, batch_size: int, seq_len: int, gen: torch.Genera
 @torch.no_grad()
 def estimate_loss(model, data, batch_size, seq_len, iters=20) -> float:
     model.eval()
+    device = next(model.parameters()).device
     gen = torch.Generator().manual_seed(1234)  # fixed batches -> comparable numbers
-    losses = [model(*get_batch(data, batch_size, seq_len, gen))[1].item() for _ in range(iters)]
+    losses = []
+    for _ in range(iters):
+        x, y = get_batch(data, batch_size, seq_len, gen)
+        losses.append(model(x.to(device), y.to(device))[1].item())
     model.train()
     return float(np.mean(losses))
 

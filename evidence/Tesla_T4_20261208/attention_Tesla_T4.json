@@ -1,0 +1,100 @@
+{
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "config": {
+    "lengths": [
+      512,
+      1024,
+      2048
+    ],
+    "batch": 4,
+    "heads": 8,
+    "head_dim": 64,
+    "no_causal": false,
+    "warmup": 10,
+    "iters": 50
+  },
+  "results": [
+    {
+      "impl": "tie_flash",
+      "seq_len": 512,
+      "latency_ms": 1.5080159902572632,
+      "peak_extra_mb": 4.0,
+      "tokens_per_s": 1358075.7851583636,
+      "tflops": 0.7120228372491082,
+      "max_abs_err_vs_sdpa": 4.76837158203125e-07
+    },
+    {
+      "impl": "torch_naive",
+      "seq_len": 512,
+      "latency_ms": 2.047007918357849,
+      "peak_extra_mb": 68.25,
+      "tokens_per_s": 1000484.6496358191,
+      "tflops": 0.5245420959882643,
+      "max_abs_err_vs_sdpa": 7.152557373046875e-07
+    },
+    {
+      "impl": "torch_sdpa",
+      "seq_len": 512,
+      "latency_ms": 0.8235520124435425,
+      "peak_extra_mb": 4.0009765625,
+      "tokens_per_s": 2486788.8962148554,
+      "tflops": 1.3037935768186941,
+      "max_abs_err_vs_sdpa": 0.0
+    },
+    {
+      "impl": "tie_flash",
+      "seq_len": 1024,
+      "latency_ms": 2.2257120609283447,
+      "peak_extra_mb": 8.0,
+      "tokens_per_s": 1840309.9268337335,
+      "tflops": 1.929704821839609,
+      "max_abs_err_vs_sdpa": 4.172325134277344e-07
+    },
+    {
+      "impl": "torch_naive",
+      "seq_len": 1024,
+      "latency_ms": 7.080080032348633,
+      "peak_extra_mb": 265.0,
+      "tokens_per_s": 578524.5338026579,
+      "tflops": 0.6066269415566558,
+      "max_abs_err_vs_sdpa": 9.5367431640625e-07
+    },
+    {
+      "impl": "torch_sdpa",
+      "seq_len": 1024,
+      "latency_ms": 1.579215943813324,
+      "peak_extra_mb": 8.0009765625,
+      "tokens_per_s": 2593692.1521381116,
+      "tflops": 2.7196833421203728,
+      "max_abs_err_vs_sdpa": 0.0
+    },
+    {
+      "impl": "tie_flash",
+      "seq_len": 2048,
+      "latency_ms": 7.794064044952393,
+      "peak_extra_mb": 16.0,
+      "tokens_per_s": 1051056.2849820717,
+      "tflops": 2.204224790162722,
+      "max_abs_err_vs_sdpa": 4.76837158203125e-07
+    },
+    {
+      "impl": "torch_naive",
+      "seq_len": 2048,
+      "latency_ms": 27.681455612182617,
+      "peak_extra_mb": 1044.0,
+      "tokens_per_s": 295938.1946805824,
+      "tflops": 0.6206273768507727,
+      "max_abs_err_vs_sdpa": 8.642673492431641e-07
+    },
+    {
+      "impl": "torch_sdpa",
+      "seq_len": 2048,
+      "latency_ms": 5.9059998989105225,
+      "peak_extra_mb": 16.0009765625,
+      "tokens_per_s": 1387064.0264506566,
+      "tflops": 2.9088840971990475,
+      "max_abs_err_vs_sdpa": 0.0
+    }
+  ]
+}

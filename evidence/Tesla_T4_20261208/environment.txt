@@ -1,0 +1,9 @@
+date:        2026-12-08 01:27:29 UTC
+git commit:  1b53e828c945543a9bc69ba53737eaefd388503a
+os:          Linux 6.6.159+ x86_64
+cpu:         Intel(R) Xeon(R) CPU @ 2.00GHz (2 threads)
+compiler:    c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+python:      Python 3.13.16
+torch:       2.14.1+cu130 cuda 13.0
+gpu:         Tesla T4, 15360 MiB, 580.82.07
+nvcc:        Build cuda_13.0.r13.0/compiler.36424714_0

@@ -6,3 +6,5 @@ __pycache__/
 .venv/
 *.safetensors
 *.pt
+evidence.zip
+bench/results/

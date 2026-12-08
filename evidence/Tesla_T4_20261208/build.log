@@ -1,0 +1,35 @@
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found OpenMP_CXX: -fopenmp (found version "4.5")
+-- Found OpenMP: TRUE (found version "4.5")
+-- Looking for a CUDA compiler
+-- Looking for a CUDA compiler - /usr/local/cuda/bin/nvcc
+-- The CUDA compiler identification is NVIDIA 13.0.88 with host compiler GNU 13.3.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- CUDA found: building engine_cuda kernels
+-- Configuring done (6.5s)
+-- Generating done (0.0s)
+-- Build files have been written to: /content/Transformer-Inference-Engine/build
+[ 18%] Building CXX object CMakeFiles/engine_core.dir/src/safetensors.cpp.o
+[ 18%] Building CUDA object CMakeFiles/engine_cuda.dir/kernels/ops.cu.o
+[ 27%] Building CXX object CMakeFiles/engine_core.dir/src/ops.cpp.o
+[ 36%] Building CXX object CMakeFiles/engine_core.dir/src/model.cpp.o
+[ 45%] Building CXX object CMakeFiles/engine_core.dir/src/generate.cpp.o
+[ 54%] Linking CXX static library libengine_core.a
+[ 54%] Built target engine_core
+[ 63%] Building CXX object CMakeFiles/run_model.dir/src/main.cpp.o
+[ 72%] Linking CXX executable run_model
+[ 72%] Built target run_model
+[ 81%] Building CXX object CMakeFiles/test_engine.dir/tests/test_engine.cpp.o
+[ 90%] Linking CXX executable test_engine
+[ 90%] Built target test_engine
+[100%] Linking CUDA static library libengine_cuda.a
+[100%] Built target engine_cuda

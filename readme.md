@@ -60,13 +60,28 @@ python bench/bench_attention.py            # seq lengths 512 / 1024 / 2048
 
 The benchmark compares the kernel with eager PyTorch attention (`softmax(QK^T)V`, which
 materializes the N x N matrix) and `F.scaled_dot_product_attention`, reporting median latency
-(CUDA events), peak extra GPU memory, tokens/s, and TFLOP/s. Results are saved to
-`bench/results/attention_<gpu>.json`. Expect the kernel to use far less memory than eager
-attention; PyTorch's SDPA (tensor-core, hand-tuned) will usually still be faster.
+(CUDA events), peak extra GPU memory, tokens/s, and TFLOP/s.
 
-## Results (CPU: WSL2, 8 threads)
+## Results
 
-**Training** (dim 128, 4 layers, 4 heads, 0.92M params, byte-level vocab 256):
+Raw logs for every number below are in [`evidence/`](evidence/).
+
+### CUDA attention vs. PyTorch (Tesla T4, fp32, causal, B=4 H=8 D=64)
+
+From [`evidence/Tesla_T4_20261208`](evidence/Tesla_T4_20261208/SUMMARY.md):
+
+| Seq len | This kernel | Eager PyTorch | PyTorch SDPA | Peak memory (kernel / eager) |
+|---|---|---|---|---|
+| 512 | 1.51 ms | 2.05 ms | 0.82 ms | 4 MB / 68 MB |
+| 1024 | 2.23 ms | 7.08 ms | 1.58 ms | 8 MB / 265 MB |
+| 2048 | 7.79 ms | 27.68 ms | 5.91 ms | 16 MB / 1,044 MB |
+
+At 2048 tokens the kernel is **3.6x faster than eager attention with 65x less peak memory**
+(it allocates only the output; eager attention materializes the N x N score matrix), and
+reaches ~76% of the speed of PyTorch's fused SDPA. Max error vs. SDPA is 5e-7. All 51 GPU and
+parity tests pass on the T4.
+
+### Training (dim 128, 4 layers, 4 heads, 0.92M params, byte-level vocab 256) (dim 128, 4 layers, 4 heads, 0.92M params, byte-level vocab 256):
 
 | Stage | Data | Steps | Val loss |
 |---|---|---|---|
@@ -83,18 +98,19 @@ Alice was going out of the court.
 "You can't attended it," said the Gryphon like to see in
 ```
 
-**KV cache vs. full recompute** (`bench/bench_decode.py`, greedy decode, best of 3):
+### KV cache vs. full recompute (C++ engine, i7-1185G7, 8 threads)
+
+From [`evidence/11th_Gen_Intel_R_Core_TM_i7_1185G7_3_00GHz_20261207`](evidence/11th_Gen_Intel_R_Core_TM_i7_1185G7_3_00GHz_20261207/SUMMARY.md)
+(greedy decode, best of 3):
 
 | New tokens | No cache (tok/s) | KV cache (tok/s) | Speedup |
 |---|---|---|---|
-| 64 | 277 | 2,419 | 8.7x |
-| 128 | 101 | 3,705 | 36.6x |
-| 240 | 64 | 3,826 | 59.8x |
+| 64 | 359 | 5,250 | 14.6x |
+| 128 | 188 | 4,163 | 22.2x |
+| 240 | 82 | 4,951 | 60.2x |
 
 Without the cache each step re-runs the whole sequence (O(n²) total work); with it each step is a
 single-token forward pass, so throughput stays flat as the sequence grows.
-
-**CUDA attention vs. PyTorch**: run `bench/bench_attention.py` on a GPU (see above).
 
 ## How correctness is tested
 

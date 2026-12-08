@@ -1,0 +1,10 @@
+| new tokens | KV cache |  decode ms |  tokens/s | speedup |
+|------------|----------|------------|-----------|---------|
+|         64 |      off |      175.6 |     358.8 |    1.0x |
+|         64 |       on |       12.0 |    5250.3 |   14.6x |
+|        128 |      off |      676.0 |     187.9 |    1.0x |
+|        128 |       on |       30.5 |    4162.9 |   22.2x |
+|        240 |      off |     2907.9 |      82.2 |    1.0x |
+|        240 |       on |       48.3 |    4950.8 |   60.2x |
+
+saved /mnt/c/Users/ismae/Downloads/Transformer-Inference-Engine/bench/results/decode_cpu.json
