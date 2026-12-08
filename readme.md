@@ -38,10 +38,20 @@ scripts/run_pipeline.sh         # download data, train, fine-tune, export, gener
 `run_model` options: `--temp`, `--top-k`, `--top-p`, `--seed`, `--steps`, `--no-kv-cache`
 (recompute baseline), `--print-ids`, and `--tokens/--logits-out/--incremental` for testing.
 
-## CUDA kernels on a GPU (e.g. Google Colab, free T4)
+## Reproducing the results (evidence)
+
+`scripts/collect_evidence.sh [--train]` builds the engine, runs every test and benchmark the
+machine supports, and writes logs plus a `SUMMARY.md` to `evidence/<device>_<date>/`
+(environment and git commit, test logs, JUnit XML, benchmark JSON, generation samples).
+
+GPU run (free T4): [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Ishy546/Transformer-Inference-Engine/blob/main/notebooks/colab_gpu_benchmark.ipynb)
+runs the same script with CUDA tests and the attention benchmark enabled, then downloads
+`evidence.zip`.
+
+## CUDA kernels on a GPU (manual)
 
 ```bash
-git clone <this repo> && cd Transformer-Inference-Engine
+git clone https://github.com/Ishy546/Transformer-Inference-Engine.git && cd Transformer-Inference-Engine
 pip install ninja safetensors pytest
 pytest tests/test_cuda_ops.py -v           # kernel correctness vs PyTorch
 python bench/bench_attention.py            # seq lengths 512 / 1024 / 2048
